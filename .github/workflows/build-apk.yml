@@ -1,0 +1,54 @@
+name: SandStrike Full APK
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download Godot 4.5
+        run: |
+          curl -L -o godot.zip https://github.com/godotengine/godot/releases/download/4.5-stable/Godot_v4.5-stable_linux.x86_64.zip
+          unzip -q godot.zip
+          chmod +x Godot_v4.5-stable_linux.x86_64
+
+      - name: Install export templates
+        run: |
+          curl -L -o templates.tpz https://github.com/godotengine/godot/releases/download/4.5-stable/Godot_v4.5-stable_export_templates.tpz
+          mkdir -p templates_tmp
+          unzip -q templates.tpz -d templates_tmp
+          mkdir -p ~/.local/share/godot/export_templates
+          mv templates_tmp/templates ~/.local/share/godot/export_templates/4.5.stable
+
+      - name: Import project
+        run: ./Godot_v4.5-stable_linux.x86_64 --headless --path . --import
+
+      - name: Export Android APK
+        run: |
+          mkdir -p build/android
+          ./Godot_v4.5-stable_linux.x86_64 --headless --path . --export-debug "Android" build/android/sandstrike.apk
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: SandStrike-Full-APK
+          path: build/android/sandstrike.apk
+
+      - name: Publish to Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          APK=build/android/sandstrike.apk
+          if gh release view v1.0 >/dev/null 2>&1; then
+            gh release upload v1.0 "$APK" --clobber
+          else
+            gh release create v1.0 "$APK" --title "SandStrike Full 1.0" --generate-notes
+          fi
