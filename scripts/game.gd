@@ -79,6 +79,7 @@ var skin_palette := [
 	["2cd3c0","126d68","a6fff4"],["d8a7ae","8b666d","ffd6dc"],["e07a32","7a3f1a","ffc08a"]
 ]
 var sandstone := true
+var touch_ui: Control
 
 func _ready() -> void:
 	call_deferred("initialize")
@@ -129,7 +130,7 @@ func initialize() -> void:
 	var touch_layer = CanvasLayer.new()
 	touch_layer.layer = 5
 	add_child(touch_layer)
-	var touch_ui = preload("res://scripts/touch.gd").new()
+	touch_ui = preload("res://scripts/touch.gd").new()
 	touch_ui.game = self
 	touch_layer.add_child(touch_ui)
 	skin = clampi(int(_load_skin()),0,skin_names.size()-1)
@@ -350,6 +351,12 @@ func _unhandled_input(event: InputEvent) -> void:
 func _process(dt: float) -> void:
 	if not is_instance_valid(attract): return
 	total_time += dt
+	if is_instance_valid(touch_ui):
+		touch_ui.visible = state != "menu" and not paused and not buying
+		if not touch_ui.visible:
+			touch_move = Vector2.ZERO
+			touch_fire = false
+			touch_jump = false
 	if state == "menu":
 		menu_time += dt * 0.035
 		attract.position = site_a + Vector3(3+sin(menu_time)*1.5,3.6,13+cos(menu_time)*1.4)
